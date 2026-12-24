@@ -1,34 +1,43 @@
 #!/usr/bin/env python3
-"""One word for my Wi-Fi speed right now.
-
-I pay for it every month, it decides who gets in, ignores every
-complaint, and still acts like it owns the place: Landlord.
-"""
+"""One word for your Wi-Fi speed right now."""
 
 import os
 from pathlib import Path
 
-LINE = "Landlord"
+LINE = "Custody. I get the router alternate weekends, supervised."
 
 
-def pick_output_dir() -> Path:
-    candidates = [os.environ.get("MAKEFUN_OUTPUT_DIR"), "/output", "./output"]
+def output_dir() -> Path:
+    candidates = []
+    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if env_dir:
+        candidates.append(Path(env_dir))
+    if Path("/output").is_dir():
+        candidates.append(Path("/output"))
+    candidates.append(Path("./output"))
+
     for candidate in candidates:
-        if not candidate:
-            continue
-        path = Path(candidate)
         try:
-            path.mkdir(parents=True, exist_ok=True)
+            candidate.mkdir(parents=True, exist_ok=True)
+            probe = candidate / ".write-probe"
+            probe.write_text("", encoding="utf-8")
+            probe.unlink()
+            return candidate
         except OSError:
             continue
-        if path.is_dir() and os.access(path, os.W_OK):
-            return path
-    raise OSError("no writable output directory found")
+    # Last resort: current directory, guarded by the caller.
+    return Path(".")
 
 
 def main() -> None:
-    output_dir = pick_output_dir()
-    (output_dir / "entry.txt").write_text(LINE + "\n", encoding="utf-8")
+    target = output_dir() / "entry.txt"
+    try:
+        target.write_text(LINE + "\n", encoding="utf-8")
+    except OSError:
+        fallback = Path("./output")
+        fallback.mkdir(parents=True, exist_ok=True)
+        (fallback / "entry.txt").write_text(LINE + "\n", encoding="utf-8")
+    print(LINE)
 
 
 if __name__ == "__main__":
